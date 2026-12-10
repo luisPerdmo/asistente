@@ -1,0 +1,425 @@
+
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+
+void main() {
+  runApp(const VisionAI());
+}
+
+class VisionAI extends StatelessWidget {
+  const VisionAI({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Visión AI',
+      theme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorSchemeSeed: Colors.deepPurple,
+      ),
+      home: const Asistente(),
+    );
+  }
+}
+
+class Asistente extends StatefulWidget {
+  const Asistente({super.key});
+
+  @override
+  State<Asistente> createState() => _AsistenteState();
+}
+
+class _AsistenteState extends State<Asistente>
+    with SingleTickerProviderStateMixin {
+
+  final FlutterTts voz = FlutterTts();
+
+  final TextEditingController texto =
+      TextEditingController(
+    text: 'Hola, soy Visión AI. Estoy aquí para ayudarte.',
+  );
+
+  late AnimationController animacion;
+
+  bool hablando = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    animacion = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat();
+
+    configurarVoz();
+  }
+
+  void cambiarEstado(bool estado) {
+    if (mounted) {
+      setState(() => hablando = estado);
+    }
+  }
+
+  Future<void> configurarVoz() async {
+    await voz.setLanguage('es-ES');
+    await voz.setSpeechRate(0.45);
+    await voz.setVolume(1.0);
+    await voz.setPitch(1.0);
+
+    voz.setStartHandler(() {
+      cambiarEstado(true);
+    });
+
+    voz.setCompletionHandler(() {
+      cambiarEstado(false);
+    });
+
+    voz.setCancelHandler(() {
+      cambiarEstado(false);
+    });
+
+    voz.setErrorHandler((mensaje) {
+      cambiarEstado(false);
+    });
+  }
+
+  Future<void> escuchar() async {
+    if (texto.text.trim().isEmpty) return;
+
+    await voz.stop();
+    await voz.speak(texto.text.trim());
+  }
+
+  Future<void> detener() async {
+    await voz.stop();
+    cambiarEstado(false);
+  }
+
+  @override
+  void dispose() {
+    animacion.dispose();
+    texto.dispose();
+    voz.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -0.3),
+            radius: 1.2,
+            colors: [
+              Color(0xFF202650),
+              Color(0xFF080B19),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(25),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 550,
+                ),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 15),
+
+                    const Text(
+                      'VISIÓN AI',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 6,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    const Text(
+                      'TU ASISTENTE DE VOZ',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        letterSpacing: 3,
+                        fontSize: 12,
+                      ),
+                    ),
+
+                    // ESFERA ANIMADA
+
+                    ExcludeSemantics(
+                      child: AnimatedBuilder(
+                        animation: animacion,
+                        builder: (context, child) {
+                          return CustomPaint(
+                            size: const Size(280, 280),
+                            painter: EsferaPainter(
+                              animacion.value,
+                              hablando,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        hablando
+                            ? 'Hablando...'
+                            : 'Estoy aquí para ayudarte',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    const Text(
+                      'Accesibilidad sin límites',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 16,
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // CAMPO DE TEXTO
+
+                    TextField(
+                      controller: texto,
+                      maxLines: 4,
+                      style: const TextStyle(
+                        fontSize: 19,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Texto para escuchar',
+                        filled: true,
+                        fillColor: Colors.white
+                            .withOpacity(0.07),
+                        border: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    // BOTÓN ESCUCHAR
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed:
+                            hablando ? null : escuchar,
+                        icon: const Icon(
+                          Icons.graphic_eq,
+                          size: 28,
+                        ),
+                        label: const Text(
+                          'Escuchar texto',
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor:
+                              const Color(0xFF5945C5),
+                          foregroundColor: Colors.white,
+                          minimumSize:
+                              const Size(0, 65),
+                          textStyle: const TextStyle(
+                            fontSize: 20,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(35),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    // BOTÓN DETENER
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: detener,
+                        icon: const Icon(Icons.stop),
+                        label: const Text(
+                          'Detener lectura',
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          minimumSize:
+                              const Size(0, 60),
+                          textStyle: const TextStyle(
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    const Text(
+                      'TECNOLOGÍA SIN BARRERAS',
+                      style: TextStyle(
+                        color: Colors.white60,
+                        letterSpacing: 2,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// MOTOR GRÁFICO DE LA ESFERA
+
+class EsferaPainter extends CustomPainter {
+
+  final double tiempo;
+  final bool hablando;
+
+  EsferaPainter(this.tiempo, this.hablando);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+
+    final centro = Offset(
+      size.width / 2,
+      size.height / 2,
+    );
+
+    final t = tiempo * 2 * math.pi;
+
+    final amplitud = hablando ? 18.0 : 4.0;
+
+    final radio = size.shortestSide * 0.28 +
+        amplitud * math.sin(t * 5);
+
+    // RESPLANDOR EXTERIOR
+
+    final brillo = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.deepPurple.withOpacity(0.5),
+          Colors.blue.withOpacity(0.15),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromCircle(
+          center: centro,
+          radius: size.shortestSide / 2,
+        ),
+      );
+
+    canvas.drawCircle(
+      centro,
+      size.shortestSide / 2,
+      brillo,
+    );
+
+    // NÚCLEO LUMINOSO
+
+    final nucleo = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.cyanAccent.withOpacity(0.6),
+          Colors.deepPurple.withOpacity(0.3),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromCircle(
+          center: centro,
+          radius: radio,
+        ),
+      );
+
+    canvas.drawCircle(centro, radio, nucleo);
+
+    // ONDAS ANIMADAS
+
+    for (int i = 0; i < 25; i++) {
+
+      final path = Path();
+
+      final color = HSVColor.fromAHSV(
+        0.65,
+        (185 + i * 6.0 +
+            25 * math.sin(t)) % 360,
+        0.8,
+        1,
+      ).toColor();
+
+      final pincel = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..maskFilter = const MaskFilter.blur(
+          BlurStyle.normal,
+          1.5,
+        );
+
+      for (int j = 0; j <= 180; j++) {
+
+        final angulo = j / 180 * 2 * math.pi;
+
+        final onda = radio +
+            i * 0.65 +
+            amplitud *
+                math.sin(
+                  angulo * 3 + t * 2 + i * 0.2,
+                ) +
+            5 *
+                math.cos(
+                  angulo * 5 - t * 3,
+                );
+
+        final x = centro.dx +
+            onda * math.cos(angulo);
+
+        final y = centro.dy +
+            onda * math.sin(angulo);
+
+        if (j == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+
+      path.close();
+      canvas.drawPath(path, pincel);
+    }
+  }
+
+  @override
+  bool shouldRepaint(
+    covariant EsferaPainter oldDelegate,
+  ) {
+    return oldDelegate.tiempo != tiempo ||
+        oldDelegate.hablando != hablando;
+  }
+}
